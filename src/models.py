@@ -344,6 +344,7 @@ class HistoryDividendItem(BaseModel):
 
 class HistoryTransactionItem(BaseModel):
     amount: Optional[float]
+    currency: Optional[str]
     dateTime: Optional[datetime]
     reference: Optional[str]
     type: Optional[HistoryTransactionTypeEnum]
