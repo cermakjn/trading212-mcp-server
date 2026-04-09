@@ -340,7 +340,7 @@ def search_position_by_ticker(ticker: str) -> Position:
 @mcp.tool("fetch_historical_order_data")
 def fetch_historical_order_data(
     cursor: int = None, ticker: str = None, limit: int = 20
-) -> list[HistoricalOrder]:
+) -> PaginatedResponseHistoricalOrder:
     """Fetch historical order data with pagination."""
     return client.get_historical_order_data(cursor=cursor, ticker=ticker, limit=limit)
 

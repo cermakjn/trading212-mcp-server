@@ -36,7 +36,7 @@ class AccountBucketResultStatusEnum(str, Enum):
     BEHIND = "BEHIND"
 
 
-class HistoricalOrderExecutorEnum(str, Enum):
+class OrderInitiatedFromEnum(str, Enum):
     API = "API"
     IOS = "IOS"
     ANDROID = "ANDROID"
@@ -45,9 +45,29 @@ class HistoricalOrderExecutorEnum(str, Enum):
     AUTOINVEST = "AUTOINVEST"
 
 
-class HistoricalOrderFillTypeEnum(str, Enum):
+class FillTradingMethodEnum(str, Enum):
     TOTV = "TOTV"
     OTC = "OTC"
+
+
+class FillTypeEnum(str, Enum):
+    TRADE = "TRADE"
+    STOCK_SPLIT = "STOCK_SPLIT"
+    STOCK_DISTRIBUTION = "STOCK_DISTRIBUTION"
+    FOP = "FOP"
+    FOP_CORRECTION = "FOP_CORRECTION"
+    CUSTOM_STOCK_DISTRIBUTION = "CUSTOM_STOCK_DISTRIBUTION"
+    EQUITY_RIGHTS = "EQUITY_RIGHTS"
+    SCRIP_STOCK_DIVIDENDS = "SCRIP_STOCK_DIVIDENDS"
+    STOCK_DIVIDENDS = "STOCK_DIVIDENDS"
+    STOCK_ACQUISITION = "STOCK_ACQUISITION"
+    CASH_AND_STOCK_ACQUISITION = "CASH_AND_STOCK_ACQUISITION"
+    SPIN_OFF = "SPIN_OFF"
+
+
+class OrderSideEnum(str, Enum):
+    BUY = "BUY"
+    SELL = "SELL"
 
 
 class HistoricalOrderStatusEnum(str, Enum):
@@ -205,8 +225,9 @@ class TradeableInstrumentTypeEnum(str, Enum):
 
 # --- MODELS ---
 class Account(BaseModel):
-    currencyCode: str = Field(..., min_length=3, max_length=3,
-                              description="ISO 4217", example="USD")
+    currencyCode: str = Field(
+        ..., min_length=3, max_length=3, description="ISO 4217", example="USD"
+    )
     id: int
 
 
@@ -300,35 +321,61 @@ class Exchange(BaseModel):
 
 
 class Tax(BaseModel):
-    fillId: Optional[str]
+    chargedAt: Optional[datetime]
+    currency: Optional[str]
     name: Optional[TaxNameEnum]
     quantity: Optional[float]
-    timeCharged: Optional[datetime]
 
 
-class HistoricalOrder(BaseModel):
-    dateCreated: Optional[datetime]
-    dateExecuted: Optional[datetime]
-    dateModified: Optional[datetime]
-    executor: Optional[HistoricalOrderExecutorEnum]
-    fillCost: Optional[float]
-    fillId: Optional[int]
-    fillPrice: Optional[float]
-    fillResult: Optional[float]
-    fillType: Optional[HistoricalOrderFillTypeEnum]
+class Instrument(BaseModel):
+    currency: Optional[str]
+    isin: Optional[str]
+    name: Optional[str]
+    ticker: Optional[str]
+
+
+class FillWalletImpact(BaseModel):
+    currency: Optional[str]
+    fxRate: Optional[float]
+    netValue: Optional[float]
+    realisedProfitLoss: Optional[float]
+    taxes: Optional[List[Tax]]
+
+
+class Fill(BaseModel):
+    filledAt: Optional[datetime]
+    id: Optional[int]
+    price: Optional[float]
+    quantity: Optional[float]
+    tradingMethod: Optional[FillTradingMethodEnum]
+    type: Optional[FillTypeEnum]
+    walletImpact: Optional[FillWalletImpact]
+
+
+class HistoricalOrderDetail(BaseModel):
+    createdAt: Optional[datetime]
+    currency: Optional[str]
+    extendedHours: Optional[bool]
     filledQuantity: Optional[float]
     filledValue: Optional[float]
     id: Optional[int]
+    initiatedFrom: Optional[OrderInitiatedFromEnum]
+    instrument: Optional[Instrument]
     limitPrice: Optional[float]
-    orderedQuantity: Optional[float]
-    orderedValue: Optional[float]
-    parentOrder: Optional[int]
+    quantity: Optional[float]
+    side: Optional[OrderSideEnum]
     status: Optional[HistoricalOrderStatusEnum]
     stopPrice: Optional[float]
-    taxes: Optional[List[Tax]]
+    strategy: Optional[OrderStrategyEnum]
     ticker: Optional[str]
-    timeValidity: Optional[HistoricalOrderTimeValidityEnum]
+    timeInForce: Optional[HistoricalOrderTimeValidityEnum]
     type: Optional[HistoricalOrderTypeEnum]
+    value: Optional[float]
+
+
+class HistoricalOrder(BaseModel):
+    order: Optional[HistoricalOrderDetail]
+    fill: Optional[Fill]
 
 
 class HistoryDividendItem(BaseModel):
@@ -394,12 +441,15 @@ class PaginatedResponseHistoryTransactionItem(BaseModel):
 class PieRequest(BaseModel):
     dividendCashAction: Optional[DividendCashActionEnum] = Field(
         description="How dividends are handled",
-        examples=[DividendCashActionEnum.REINVEST,
-                  DividendCashActionEnum.TO_ACCOUNT_CASH]
+        examples=[
+            DividendCashActionEnum.REINVEST,
+            DividendCashActionEnum.TO_ACCOUNT_CASH,
+        ],
     )
     endDate: Optional[datetime] = Field(format="date-time")
     goal: Optional[float] = Field(
-        description="Total desired value of the pie in account currency")
+        description="Total desired value of the pie in account currency"
+    )
     icon: Optional[str] = Field()
     instrumentShares: Optional[Dict[str, float]] = Field(
         examples=[{"AAPL_US_EQ": 0.5, "MSFT_US_EQ": 0.5}],

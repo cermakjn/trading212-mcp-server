@@ -121,7 +121,7 @@ class Trading212Client:
 
     def get_historical_order_data(self, cursor: Optional[int] = None,
                            ticker: Optional[str] = None, limit: int = 20) -> \
-            List[HistoricalOrder]:
+            PaginatedResponseHistoricalOrder:
         """Fetch historical order data with pagination"""
         params = {"limit": limit}
         if cursor is not None:
@@ -131,8 +131,7 @@ class Trading212Client:
 
         data = self._make_requests("GET", f"/equity/history/orders",
                                    params=params)
-        return [HistoricalOrder.model_validate(order) for order in
-                data["items"]]
+        return PaginatedResponseHistoricalOrder.model_validate(data)
 
     def get_history_dividends(self, cursor: Optional[int] = None,
                               ticker: Optional[str] = None,
